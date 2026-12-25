@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6efe6">
+<title>Tinggalkan ucapan</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6efe6;--ink:#3b2a20;--accent:#b0763b;--accent-ink:#fff;--display:'Cormorant Garamond',Georgia,serif;--body:'Jost',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{overflow:hidden}
+button,input,a{font-family:inherit}
+[hidden]{display:none!important}
+
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none}
+body[data-screen=ready] #cam,body[data-screen=count] #cam,body[data-screen=rec] #cam{display:block}
+#shade{position:fixed;inset:0;pointer-events:none;display:none;background:linear-gradient(to bottom,rgba(0,0,0,.45),transparent 25%,transparent 45%,rgba(0,0,0,.6))}
+body[data-screen=ready] #shade,body[data-screen=count] #shade,body[data-screen=rec] #shade{display:block}
+
+#lang{position:fixed;top:max(env(safe-area-inset-top),14px);right:14px;z-index:20;color:var(--ink)}
+body[data-screen=ready] #lang,body[data-screen=count] #lang,body[data-screen=rec] #lang,body[data-screen=review] #lang{display:none}
+
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:18px;padding:max(env(safe-area-inset-top),22px) 22px max(env(safe-area-inset-bottom),22px);text-align:center;overflow-y:auto}
+.screen.active{display:flex}
+.light{background:var(--bg);color:var(--ink);justify-content:center}
+.cam{color:#fff;justify-content:space-between}
+.solid{background:#14100c;color:#fff}
+
+.eyebrow{font-size:13px;letter-spacing:.3em;text-transform:uppercase;opacity:.7}
+.names{font:600 clamp(44px,15vw,76px)/1 var(--display)}
+.rule{width:48px;height:2px;background:var(--accent);border-radius:2px}
+h1{font:600 clamp(28px,8vw,40px)/1.1 var(--display)}
+p{font-size:17px;line-height:1.45;max-width:30ch;opacity:.85}
+.prompt{min-height:2.6em;font:italic 500 clamp(22px,6vw,28px)/1.25 var(--display);max-width:22ch;transition:opacity .4s}
+.prompt.fade{opacity:0}
+.small{font-size:14px;opacity:.65}
+a.link,button.link{background:none;border:0;color:inherit;font-size:16px;text-decoration:underline;text-underline-offset:4px;opacity:.8;padding:10px;cursor:pointer}
+
+.btn{appearance:none;border:0;border-radius:999px;padding:16px 30px;min-height:56px;font:500 19px var(--body);background:var(--accent);color:var(--accent-ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;width:min(340px,100%)}
+.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor;opacity:.85}
+.solid .btn.ghost{border-color:rgba(255,255,255,.45)}
+.btn:disabled{opacity:.45}
+.stack{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+
+/* camera screens */
+.topbar{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+.round{appearance:none;border:0;border-radius:50%;width:48px;height:48px;background:rgba(0,0,0,.4);color:#fff;font-size:22px;cursor:pointer}
+.chip{appearance:none;border:0;border-radius:999px;padding:10px 18px;background:rgba(0,0,0,.4);color:#fff;font-size:16px;cursor:pointer}
+.camprompt{font:italic 500 clamp(22px,6vw,30px)/1.25 var(--display);text-shadow:0 2px 18px rgba(0,0,0,.6);max-width:20ch;min-height:2.6em;transition:opacity .4s}
+.camprompt.fade{opacity:0}
+.recbtn{appearance:none;border:0;width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 8px 30px rgba(0,0,0,.4);cursor:pointer}
+.recbtn i{width:60px;height:60px;border-radius:50%;background:#e5333b;display:block}
+.recbtn.stop i{width:34px;height:34px;border-radius:8px}
+.recbtn:disabled{opacity:.5}
+.bignum{font:600 min(48vw,46vh)/1 var(--display);text-shadow:0 4px 50px rgba(0,0,0,.5);margin:auto}
+.bignum.pop{animation:pop .9s ease-out}
+@keyframes pop{0%{transform:scale(1.5);opacity:0}25%{opacity:1}100%{transform:scale(1)}}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:9px 18px;border-radius:999px;background:rgba(0,0,0,.5);font-size:18px;letter-spacing:.06em}
+.pill .live{width:12px;height:12px;border-radius:50%;background:#ff3b30;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.bar{width:100%;max-width:420px;height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#fff}
+
+/* review */
+#playback{width:100%;flex:1;min-height:0;border-radius:18px;background:#000;object-fit:contain}
+#guest{width:100%;max-width:420px;padding:15px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;font-size:18px;text-align:center}
+#guest::placeholder{color:rgba(255,255,255,.6)}
+
+/* sending / done */
+.meter{width:min(320px,100%);height:12px;border-radius:99px;background:color-mix(in srgb,var(--ink) 15%,transparent);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.pct{font:600 48px var(--display)}
+.err{color:#a3262a;font-weight:500}
+.tick{width:84px;height:84px;border-radius:50%;background:var(--accent);display:grid;place-items:center}
+.tick svg{width:44px;height:44px;stroke:var(--accent-ink);fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body data-screen="welcome">
+<video id="cam" playsinline muted autoplay></video>
+<div id="shade"></div>
+<div id="lang"></div>
+
+<section class="screen light active" id="welcome">
+  <div class="eyebrow" id="date"></div>
+  <div class="names" id="names"></div>
+  <div class="rule"></div>
+  <h1 id="title"></h1>
+  <p id="subtitle"></p>
+  <div class="prompt" id="prompt"></div>
+  <div class="stack">
+    <button class="btn" id="startBtn"></button>
+    <button class="link" id="pickLink"></button>
+    <a class="link" id="mineLink" hidden></a>
+  </div>
+  <div class="small" id="welcomeNote"></div>
+</section>
+
+<section class="screen cam" id="ready">
+  <div class="topbar"><button class="chip" id="backBtn"></button><button class="round" id="flipBtn">⟲</button></div>
+  <div class="camprompt" id="camPrompt"></div>
+  <div class="stack"><button class="recbtn" id="recBtn"><i></i></button><div class="small" id="readyHint" style="color:#fff;opacity:.9"></div></div>
+</section>
+
+<section class="screen cam" id="count"><div></div><div class="bignum" id="num">3</div><div id="countHint" style="letter-spacing:.2em;text-transform:uppercase"></div></section>
+
+<section class="screen cam" id="rec">
+  <div class="topbar" style="justify-content:center"><div class="pill"><span class="live"></span><span id="recLbl"></span><b id="clock">0:00</b></div></div>
+  <div></div>
+  <div class="stack"><div class="bar"><i id="barFill"></i></div><button class="recbtn stop" id="stopBtn"><i></i></button></div>
+</section>
+
+<section class="screen solid" id="review">
+  <video id="playback" playsinline controls></video>
+  <input id="guest" type="text" maxlength="40" autocomplete="name" autocapitalize="words">
+  <div class="stack"><button class="btn" id="sendBtn"></button><button class="btn ghost" id="retakeBtn"></button></div>
+</section>
+
+<section class="screen light" id="sending">
+  <h1 id="sendTitle"></h1>
+  <div class="pct" id="pct">0%</div>
+  <div class="meter"><i id="meterFill"></i></div>
+  <p id="sendMsg"></p>
+  <p class="err" id="errMsg" hidden></p>
+  <div class="stack" id="errActions" hidden>
+    <button class="btn" id="retryBtn"></button>
+    <button class="btn ghost" id="saveBtn2"></button>
+  </div>
+</section>
+
+<section class="screen light" id="done">
+  <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  <h1 id="doneTitle"></h1>
+  <p id="doneBody"></p>
+  <div class="stack">
+    <button class="btn" id="saveBtn"></button>
+    <a class="btn ghost" id="watchBtn" target="_blank" rel="noopener"></a>
+    <button class="btn ghost" id="copyBtn"></button>
+    <button class="link" id="againBtn"></button>
+  </div>
+</section>
+
+<!-- Fallback when the in-page camera is blocked (e.g. inside some in-app browsers): the phone's own camera app -->
+<input type="file" id="pickCam" accept="video/*" capture="user" hidden>
+<input type="file" id="pickAny" accept="video/*" hidden>
+
+<script src="/lang.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const qs = new URLSearchParams(location.search);
+const slug = (qs.get('event') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+const key = qs.get('k') || '';
+const MAX_BYTES = 150 * 1024 * 1024;
+
+const DEF = { maxSeconds: 15, countdown: 3, askName: true, facing: 'user', prompts: [], theme: {}, texts: {}, couple: '', date: '', title: '', subtitle: '' };
+const I18N = {
+  ms: {
+    title: 'Tinggalkan ucapan', start: 'Mula rakam', pick: 'Atau pilih video dari telefon', mine: 'Tengok video yang anda hantar',
+    sec: 'saat', note: 'Video dihantar terus kepada pengantin.', back: 'Kembali', flip: 'Tukar kamera', recAria: 'Rakam', stopAria: 'Berhenti',
+    flipHint: 'Tekan untuk mula rakam', rec: 'MERAKAM', countHint: 'Bersedia…',
+    namePh: 'Nama anda (pilihan)', send: 'Hantar ucapan', retake: 'Rakam semula',
+    sendTitle: 'Menghantar…', sendMsg: 'Jangan tutup halaman ini sehingga selesai.', retry: 'Cuba lagi', saveFirst: 'Simpan video ke telefon',
+    doneTitle: 'Terima kasih!', doneBody: 'Ucapan anda sudah selamat sampai kepada pengantin.', save: 'Simpan video ke telefon', watch: 'Tengok video saya',
+    copy: 'Salin pautan', copied: 'Pautan disalin ✓', again: 'Rakam ucapan lagi',
+    camError: 'Kamera atau mikrofon tidak dapat dibuka. Benarkan akses dalam tetapan pelayar, atau pilih video dari telefon.',
+    badLink: 'Pautan QR tidak lengkap. Sila imbas semula QR di meja.', noEvent: 'Acara tidak ditemui. Sila imbas semula QR di meja.',
+    tooBig: 'Video terlalu besar (maksimum 150 MB). Cuba rakam lebih pendek.', badType: 'Format video ini tidak disokong.',
+    denied: 'QR ini tidak sah atau penghantaran sudah ditutup. Sila hubungi pihak pengantin.',
+    netError: 'Penghantaran gagal. Semak internet anda dan cuba lagi. Video anda masih ada di telefon ini.',
+  },
+  en: {
+    title: 'Leave a wish', start: 'Start recording', pick: 'Or choose a video from your phone', mine: 'Watch the video you sent',
+    sec: 'sec', note: 'Your video goes straight to the couple.', back: 'Back', flip: 'Switch camera', recAria: 'Record', stopAria: 'Stop',
+    flipHint: 'Tap to start recording', rec: 'RECORDING', countHint: 'Get ready…',
+    namePh: 'Your name (optional)', send: 'Send wish', retake: 'Record again',
+    sendTitle: 'Sending…', sendMsg: 'Please keep this page open until it finishes.', retry: 'Try again', saveFirst: 'Save video to phone',
+    doneTitle: 'Thank you!', doneBody: 'Your wish has reached the couple.', save: 'Save video to phone', watch: 'Watch my video',
+    copy: 'Copy link', copied: 'Link copied ✓', again: 'Record another wish',
+    camError: 'Could not open the camera or microphone. Allow access in your browser settings, or choose a video from your phone.',
+    badLink: 'This QR link is incomplete. Please scan the QR on the table again.', noEvent: 'Event not found. Please scan the QR on the table again.',
+    tooBig: 'Video is too large (max 150 MB). Try a shorter one.', badType: 'This video format is not supported.',
+    denied: 'This QR is invalid or uploads are closed. Please contact the couple.',
+    netError: 'Sending failed. Check your internet and try again. Your video is still on this phone.',
+  },
+};
+let cfg, T = I18N.ms, stream, rec, chunks = [], facing = 'user', curScreen = 'welcome', timer, cur = null, uploading = false, wake, objUrl = null, prompts = [], pi = 0, canRecord = false;
+
+/* ---------- helpers ---------- */
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const EXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+function go(id) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+  document.body.dataset.screen = curScreen = id;
+}
+async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch {} }
+function fatalMsg(k) {
+  const m = (I18N[WBL.lang()] || I18N.ms)[k];
+  document.body.innerHTML = `<p style="padding:48px 28px;font:20px/1.4 system-ui;color:#3b2a20;max-width:none;text-align:center">${m}</p>`;
+}
+function normMime(m, name) {
+  m = (m || '').split(';')[0].toLowerCase();
+  if (EXT[m]) return m;
+  const ext = ((name || '').split('.').pop() || '').toLowerCase();
+  if (ext === 'mp4' || ext === 'm4v') return 'video/mp4';
+  if (ext === 'mov') return 'video/quicktime';
+  if (ext === 'webm') return 'video/webm';
+  if (m.includes('webm')) return 'video/webm';
+  return m.startsWith('video/') ? 'video/mp4' : '';
+}
+
+/* ---------- text (re-rendered whenever the language changes) ---------- */
+function loadTexts() {
+  const ex = cfg.texts || {};
+  const own = ex.ms || ex.en ? ex[WBL.lang()] || {} : ex; // texts may be {ms:{}, en:{}} or one flat object
+  T = { ...I18N[WBL.lang()], ...own };
+}
+function render() {
+  loadTexts();
+  const set = (id, v) => { $(id).textContent = v == null ? '' : v; };
+  document.title = cfg.couple ? `${cfg.couple} · ${T.title}` : T.title;
+  set('#date', WBL.pick(cfg.date)); set('#names', cfg.couple);
+  set('#title', WBL.pick(cfg.title) || T.title); set('#subtitle', WBL.pick(cfg.subtitle));
+  set('#startBtn', T.start); set('#pickLink', T.pick); set('#welcomeNote', `${cfg.maxSeconds} ${T.sec} · ${T.note}`);
+  set('#backBtn', '‹ ' + T.back); set('#readyHint', T.flipHint); set('#recLbl', T.rec + ' '); set('#countHint', T.countHint);
+  $('#flipBtn').setAttribute('aria-label', T.flip); $('#recBtn').setAttribute('aria-label', T.recAria); $('#stopBtn').setAttribute('aria-label', T.stopAria);
+  $('#guest').placeholder = T.namePh; $('#guest').hidden = !cfg.askName;
+  set('#sendBtn', T.send); set('#retakeBtn', T.retake);
+  set('#sendTitle', T.sendTitle); set('#sendMsg', T.sendMsg); set('#retryBtn', T.retry); set('#saveBtn2', T.saveFirst);
+  set('#doneTitle', T.doneTitle); set('#doneBody', T.doneBody); set('#saveBtn', T.save); set('#watchBtn', T.watch); set('#copyBtn', T.copy); set('#againBtn', T.again);
+  const mine = store.get('wb.mine.' + slug);
+  $('#mineLink').hidden = !mine;
+  if (mine) { $('#mineLink').textContent = T.mine; $('#mineLink').href = `/watch?event=${slug}&v=${mine}`; }
+  const p = WBL.pick(cfg.prompts); prompts = Array.isArray(p) ? p : []; pi = 0;
+  set('#prompt', prompts[0] || ''); set('#camPrompt', prompts[0] || '');
+}
+function applyTheme() {
+  const th = cfg.theme || {}, st = document.documentElement.style;
+  const map = { bg: '--bg', ink: '--ink', accent: '--accent', accentInk: '--accent-ink', fontDisplay: '--display', fontBody: '--body' };
+  for (const k in map) if (th[k]) st.setProperty(map[k], th[k]);
+  if (th.bg) document.querySelector('meta[name=theme-color]').content = th.bg;
+}
+
+/* ---------- camera ---------- */
+async function startCamera() {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  const portrait = innerHeight >= innerWidth;
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: facing, width: { ideal: portrait ? 720 : 1280 }, height: { ideal: portrait ? 1280 : 720 }, frameRate: { ideal: 30 } },
+    audio: { echoCancellation: true, noiseSuppression: true },
+  });
+  const cam = $('#cam');
+  cam.srcObject = stream;
+  cam.style.transform = facing === 'user' ? 'scaleX(-1)' : 'none'; // mirror the preview only, like a normal selfie camera
+  await cam.play().catch(() => {});
+}
+function stopCamera() { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; $('#cam').srcObject = null; }
+
+/* ---------- recording ---------- */
+function pickMime() {
+  const list = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return list.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+}
+function runCountdown() {
+  let n = cfg.countdown;
+  if (n <= 0) return beginRecording();
+  const num = $('#num');
+  const show = () => { num.textContent = n; num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop'); };
+  go('count'); show();
+  const t = setInterval(() => { n--; if (n <= 0) { clearInterval(t); beginRecording(); } else show(); }, 1000);
+}
+function beginRecording() {
+  chunks = [];
+  const mime = pickMime();
+  try { rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 }); }
+  catch { rec = new MediaRecorder(stream); }
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = finishRecording;
+  rec.start(1000);
+  const t0 = performance.now();
+  $('#stopBtn').disabled = true; $('#barFill').style.width = '0';
+  go('rec');
+  timer = setInterval(() => {
+    const s = (performance.now() - t0) / 1000;
+    $('#clock').textContent = `${fmt(s)} / ${fmt(cfg.maxSeconds)}`;
+    $('#barFill').style.width = Math.min(100, (s / cfg.maxSeconds) * 100) + '%';
+    if (s >= 2) $('#stopBtn').disabled = false;
+    if (s >= cfg.maxSeconds) stopRecording();
+  }, 100);
+}
+function stopRecording() { clearInterval(timer); if (rec && rec.state !== 'inactive') rec.stop(); }
+function finishRecording() {
+  stopCamera();
+  if (!chunks.length) return go('welcome');
+  const mime = normMime(rec.mimeType || chunks[0].type) || 'video/mp4';
+  showReview(new Blob(chunks, { type: mime }), mime);
+}
+
+/* ---------- review ---------- */
+function showReview(blob, mime) {
+  if (objUrl) URL.revokeObjectURL(objUrl);
+  objUrl = URL.createObjectURL(blob);
+  cur = { vid: uuid(), blob, mime, createdAt: Date.now() };
+  const pb = $('#playback'); pb.src = objUrl;
+  $('#sendBtn').disabled = false;
+  go('review');
+  pb.play().catch(() => {});
+}
+function discard() { cur = null; chunks = []; $('#playback').removeAttribute('src'); go('welcome'); }
+function fromFile(file) {
+  if (!file) return;
+  const mime = normMime(file.type, file.name);
+  if (!mime) return alert(T.badType);
+  if (file.size > MAX_BYTES) return alert(T.tooBig);
+  showReview(file, mime);
+}
+
+/* ---------- upload (phone -> Google Drive, directly) ---------- */
+function put(url, blob, mime, onProgress) {
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', url);
+    x.setRequestHeader('Content-Type', mime);
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    x.onload = () => (x.status >= 200 && x.status < 300 ? res() : rej(new Error('put ' + x.status)));
+    x.onerror = () => rej(new Error('network'));
+    x.ontimeout = () => rej(new Error('timeout'));
+    x.send(blob);
+  });
+}
+async function onServer() {
+  try { return (await fetch(`/api/videos?event=${slug}&vid=${cur.vid}`, { cache: 'no-store' })).ok; } catch { return false; }
+}
+async function attempt() {
+  const r = await fetch('/api/upload-session', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ event: slug, key, vid: cur.vid, mime: cur.mime, size: cur.blob.size, guest: cur.guest, createdAt: cur.createdAt }),
+  });
+  if (!r.ok) { const e = new Error('session ' + r.status); e.code = r.status; e.fatal = r.status === 400 || r.status === 403 || r.status === 404; throw e; }
+  const s = await r.json();
+  if (s.done) return;
+  try { await put(s.uploadUrl, cur.blob, cur.mime, setProgress); }
+  catch (e) { if (await onServer()) return; throw e; } // the upload may have finished even if the browser could not read the reply
+}
+function setProgress(p) { const v = Math.round(p * 100); $('#pct').textContent = v + '%'; $('#meterFill').style.width = v + '%'; }
+
+async function send() {
+  if (!cur || uploading) return;
+  cur.guest = ($('#guest').value || '').trim().slice(0, 40);
+  if (cur.blob.size > MAX_BYTES) return alert(T.tooBig);
+  uploading = true; keepAwake();
+  $('#errMsg').hidden = true; $('#errActions').hidden = true; $('#sendMsg').hidden = false; $('#sendTitle').hidden = false;
+  setProgress(0); go('sending');
+  let lastErr;
+  for (let i = 0; i < 4; i++) {
+    try { await attempt(); lastErr = null; break; }
+    catch (e) {
+      lastErr = e; console.warn('upload attempt failed', e);
+      if (e.fatal) break;
+      setProgress(0);
+      await sleep([2000, 4000, 8000][i] || 0);
+    }
+  }
+  uploading = false;
+  if (lastErr) {
+    $('#errMsg').textContent = lastErr.fatal ? (lastErr.code === 400 ? T.badType : T.denied) : T.netError;
+    $('#errMsg').hidden = false; $('#errActions').hidden = false; $('#sendMsg').hidden = true; $('#retryBtn').hidden = !!lastErr.fatal;
+    return;
+  }
+  setProgress(1);
+  store.set('wb.mine.' + slug, cur.vid);
+  $('#watchBtn').href = watchUrl();
+  go('done');
+}
+const watchUrl = () => `${location.origin}/watch?event=${slug}&v=${cur.vid}`;
+
+/* ---------- save to the guest's own phone ---------- */
+async function saveLocal() {
+  if (!cur) return;
+  const name = `wish-${slug}.${EXT[cur.mime] || 'mp4'}`;
+  try {
+    const file = new File([cur.blob], name, { type: cur.mime });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: cfg.couple || T.title }); // iPhone: choose "Save Video" to put it in Photos
+      return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = objUrl; a.download = name; document.body.append(a); a.click(); a.remove();
+}
+async function copyLink() {
+  const url = watchUrl();
+  try { await navigator.clipboard.writeText(url); $('#copyBtn').textContent = T.copied; setTimeout(() => ($('#copyBtn').textContent = T.copy), 2500); }
+  catch { prompt(T.copy, url); }
+}
+
+/* ---------- wiring ---------- */
+$('#startBtn').onclick = async () => {
+  if (!canRecord) return $('#pickCam').click();
+  try { await startCamera(); } catch (e) { console.warn(e); alert(T.camError); return; }
+  keepAwake(); go('ready');
+};
+$('#pickLink').onclick = () => $('#pickAny').click();
+$('#pickCam').onchange = (e) => { fromFile(e.target.files[0]); e.target.value = ''; };
+$('#pickAny').onchange = (e) => { fromFile(e.target.files[0]); e.target.value = ''; };
+$('#backBtn').onclick = () => { stopCamera(); go('welcome'); };
+$('#flipBtn').onclick = async () => {
+  facing = facing === 'user' ? 'environment' : 'user';
+  try { await startCamera(); } catch { facing = facing === 'user' ? 'environment' : 'user'; startCamera().catch(() => {}); }
+};
+$('#recBtn').onclick = runCountdown;
+$('#stopBtn').onclick = stopRecording;
+$('#retakeBtn').onclick = discard;
+$('#sendBtn').onclick = send;
+$('#retryBtn').onclick = send;
+$('#saveBtn').onclick = saveLocal;
+$('#saveBtn2').onclick = saveLocal;
+$('#copyBtn').onclick = copyLink;
+$('#againBtn').onclick = () => { cur = null; if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; } render(); go('welcome'); };
+addEventListener('beforeunload', (e) => { if (uploading) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (uploading || curScreen === 'ready')) keepAwake(); });
+
+(async () => {
+  WBL.init();
+  if (!slug || !key) return fatalMsg('badLink');
+  try {
+    const r = await fetch(`/events/${slug}.json`, { cache: 'no-cache' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    cfg = { ...DEF, ...(await r.json()) };
+  } catch { return fatalMsg('noEvent'); }
+  WBL.init(cfg.defaultLang);
+  cfg.maxSeconds = Math.min(Math.max(+cfg.maxSeconds || 15, 3), 60);
+  cfg.countdown = Math.min(Math.max(+cfg.countdown || 0, 0), 10);
+  facing = cfg.facing === 'environment' ? 'environment' : 'user';
+  canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  applyTheme(); render();
+  WBL.toggle($('#lang'));
+  WBL.onChange(render);
+  setInterval(() => {
+    if ((curScreen !== 'welcome' && curScreen !== 'ready') || prompts.length < 2) return;
+    const els = [$('#prompt'), $('#camPrompt')]; els.forEach((e) => e.classList.add('fade'));
+    setTimeout(() => { pi = (pi + 1) % prompts.length; els.forEach((e) => { e.textContent = prompts[pi]; e.classList.remove('fade'); }); }, 400);
+  }, 4500);
+})();
+})();
+</script>
+</body>
+</html>

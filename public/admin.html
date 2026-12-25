@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6efe6;--ink:#3b2a20;--accent:#b0763b;--accent-ink:#fff;--display:'Cormorant Garamond',Georgia,serif;--body:'Jost',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:#efe9e1;color:#2b2019;font-family:var(--body);-webkit-print-color-adjust:exact;print-color-adjust:exact;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+#app{max-width:980px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 48px;display:flex;flex-direction:column;gap:16px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.eyebrow{font-size:13px;letter-spacing:.3em;text-transform:uppercase;opacity:.65}
+.panel{background:#fff;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 2px 14px rgba(60,40,20,.08)}
+h1{font:600 clamp(28px,6vw,38px)/1.1 var(--display)}
+h2{font:600 22px/1.2 var(--display)}
+p,label,small{font-size:15px;line-height:1.45}
+.muted{opacity:.65}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select{font:400 16px var(--body);padding:11px 14px;border:1px solid #cfc6bb;border-radius:12px;background:#fff;color:inherit;min-width:0}
+input[type=number]{width:90px}
+.btn{appearance:none;border:0;border-radius:99px;padding:11px 22px;font:500 16px var(--body);background:var(--accent);color:var(--accent-ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:#2b2019;border:1px solid #bdb3a7}
+.btn:disabled{opacity:.5}
+.err{color:#a3262a}
+.ok{color:#2c7a45}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;background:#f3d9d9;color:#8a1f1f;font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:720px){.two{grid-template-columns:1fr}}
+#qrBox{width:100%;max-width:300px;aspect-ratio:1;background:#fff;border:1px solid #e3dbd0;border-radius:14px;padding:12px}
+#qrBox svg{width:100%;height:100%;display:block}
+.kv{display:flex;flex-direction:column;gap:4px}
+.kv b{font-weight:500;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+.url{font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:#f6f2ec;border-radius:10px;padding:8px 10px}
+.steps li{margin-left:18px;margin-bottom:4px;font-size:15px}
+
+/* ---- printable cards: 4 x A6 per A4, same QR on every card ---- */
+#printArea{padding:8px 0 40px}
+.sheets{display:flex;flex-direction:column;align-items:center;gap:14px}
+@media screen{.sheets{zoom:.55}}
+.sheet{width:210mm;height:297mm;background:#fff;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:148.5mm 148.5mm;box-shadow:0 4px 24px rgba(0,0,0,.18)}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:9mm 8mm 8mm;background:var(--bg);color:var(--ink);outline:.25mm dashed #aaa;outline-offset:-.25mm;overflow:hidden}
+.card .eyebrow{font-size:2.9mm;letter-spacing:.28em;opacity:.75}
+.card .names{font:600 10.5mm/1 var(--display);margin-top:2.5mm}
+.card .date{font-size:3.1mm;letter-spacing:.25em;text-transform:uppercase;opacity:.75;margin-top:2mm}
+.card .qr{width:58mm;height:58mm;background:#fff;border-radius:3mm;padding:2.5mm}
+.card .qr svg{width:100%;height:100%;display:block}
+.card .steps{font-size:3.4mm;line-height:1.4;text-align:left;display:flex;flex-direction:column;gap:1.4mm}
+.card .steps div{display:flex;gap:2.5mm;align-items:baseline}
+.card .steps b{font-weight:500;color:var(--accent);min-width:3.5mm}
+.card .steps i{display:block;font-style:italic;opacity:.65;font-size:3mm}
+@page{size:A4;margin:0}
+@media print{
+  body{background:#fff}
+  #app{display:none!important}
+  #printArea{padding:0}
+  .sheets{display:block}
+  .sheet{box-shadow:none;margin:0;break-after:page;page-break-after:always}
+  .sheet:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="head"><div class="eyebrow">Admin</div><div style="display:flex;gap:10px;align-items:center"><button class="btn ghost" id="logout" hidden></button><div id="lang"></div></div></div>
+
+  <section class="panel" id="login">
+    <h1 data-i="loginTitle"></h1>
+    <form class="row" id="loginForm">
+      <input type="password" id="adminKey" autocomplete="current-password" data-ph="keyPh" style="flex:1;min-width:200px">
+      <button class="btn" data-i="login"></button>
+    </form>
+    <p class="err" id="loginErr" hidden></p>
+  </section>
+
+  <div id="dash" hidden>
+    <section class="panel">
+      <h1 data-i="pickTitle"></h1>
+      <div class="row">
+        <select id="evSel"></select>
+        <input id="evSlug" data-ph="slugPh" autocapitalize="none" autocomplete="off" spellcheck="false">
+        <button class="btn" id="loadBtn" data-i="show"></button>
+      </div>
+      <p class="muted" data-i="pickHelp"></p>
+      <p class="err" id="evErr" hidden></p>
+    </section>
+
+    <div id="evPanel" hidden style="display:flex;flex-direction:column;gap:16px">
+      <section class="panel">
+        <div class="row"><h1 id="evName"></h1><span class="badge" id="closedBadge" hidden></span></div>
+        <p class="err" id="noTpl" hidden></p>
+        <div class="two">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div id="qrBox"></div>
+            <div class="row"><button class="btn ghost" id="dlSvg">SVG</button><button class="btn ghost" id="dlPng">PNG</button></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <h2 data-i="guestQr"></h2>
+            <p class="muted" data-i="guestQrHelp"></p>
+            <div class="kv"><b data-i="guestLink"></b><div class="url" id="guestUrl"></div><div class="row"><button class="btn ghost" id="copyGuest"></button><a class="btn ghost" id="openGuest" target="_blank" rel="noopener"></a></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2 data-i="coupleTitle"></h2>
+        <p class="muted" data-i="coupleHelp"></p>
+        <div class="kv"><b data-i="coupleLink"></b><div class="url" id="coupleUrl"></div><div class="row"><button class="btn ghost" id="copyCouple"></button><a class="btn ghost" id="openCouple" target="_blank" rel="noopener"></a></div></div>
+        <div class="row"><span><b id="count"></b> <span id="countLbl"></span></span><a class="btn ghost" id="driveLink" target="_blank" rel="noopener"></a><button class="btn ghost" id="refresh"></button></div>
+        <p class="muted" data-i="driveHelp"></p>
+      </section>
+
+      <section class="panel">
+        <h2 data-i="printTitle"></h2>
+        <p class="muted" data-i="printHelp"></p>
+        <div class="row"><label><span data-i="cards"></span> <input type="number" id="cards" min="1" max="200" value="12"></label><button class="btn" id="printBtn"></button></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="printArea"><div class="sheets" id="sheets"></div></div>
+
+<script src="/vendor/qr.js"></script>
+<script src="/lang.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const I = {
+  ms: {
+    loginTitle: 'Log masuk admin', login: 'Masuk', keyPh: 'Kata laluan admin', logout: 'Log keluar', badKey: 'Kata laluan salah.', noConfig: 'Server belum disediakan: semak EVENT_SECRET dan ADMIN_KEY di Vercel.', netErr: 'Tiada sambungan atau ralat server.',
+    pickTitle: 'Pilih event', slugPh: 'atau taip nama event (slug)', show: 'Papar',
+    pickHelp: 'Senarai datang dari public/events/index.json. Event baru: tambah fail template, kemudian push ke GitHub.',
+    badSlug: 'Nama event hanya huruf kecil, nombor dan sengkang (-).',
+    noTpl: 'Template event tidak ditemui (public/events/{slug}.json). QR masih dijana, tapi halaman tetamu akan tunjuk "acara tidak ditemui" sehingga template ditambah.',
+    closed: 'Penghantaran DITUTUP',
+    guestQr: 'QR untuk tetamu', guestQrHelp: 'Satu QR yang sama untuk semua meja. Cetak dan letak di setiap meja.',
+    guestLink: 'Pautan tetamu', copy: 'Salin', copied: 'Disalin ✓', open: 'Buka', dlQr: 'Muat turun',
+    coupleTitle: 'Untuk pengantin', coupleHelp: 'Beri pautan ini kepada pengantin selepas majlis. Mereka boleh tengok dan muat turun semua ucapan. Pautan ini rahsia, jangan letak di meja.',
+    coupleLink: 'Pautan galeri pengantin', videos: 'video diterima', openDrive: 'Buka folder Google Drive', refresh: 'Muat semula',
+    driveHelp: 'Semua video juga ada dalam folder Drive anda. Untuk dapatkan satu video compile, muat turun folder itu dan jalankan tools/compile.sh (lihat README).',
+    printTitle: 'Cetak kad meja', printHelp: 'Setiap kertas A4 ada 4 kad A6 dengan QR yang sama. Dalam dialog cetak: saiz A4, skala 100%, tanpa margin, hidupkan "background graphics". Potong ikut garisan putus-putus.', cards: 'Bilangan kad', print: 'Cetak',
+    s1: 'Imbas QR dengan kamera telefon', s2: (n) => `Rakam ucapan ${n} saat`, s3: 'Hantar kepada pengantin dan simpan video anda',
+  },
+  en: {
+    loginTitle: 'Admin sign in', login: 'Sign in', keyPh: 'Admin password', logout: 'Sign out', badKey: 'Wrong password.', noConfig: 'Server not set up yet: check EVENT_SECRET and ADMIN_KEY in Vercel.', netErr: 'No connection or server error.',
+    pickTitle: 'Choose an event', slugPh: 'or type the event name (slug)', show: 'Show',
+    pickHelp: 'The list comes from public/events/index.json. For a new event: add a template file, then push to GitHub.',
+    badSlug: 'Event names use lowercase letters, numbers and hyphens (-) only.',
+    noTpl: 'Event template not found (public/events/{slug}.json). The QR is still generated, but the guest page will say "event not found" until the template is added.',
+    closed: 'Uploads CLOSED',
+    guestQr: 'QR for guests', guestQrHelp: 'One QR, the same on every table. Print it and place it on each table.',
+    guestLink: 'Guest link', copy: 'Copy', copied: 'Copied ✓', open: 'Open', dlQr: 'Download',
+    coupleTitle: 'For the couple', coupleHelp: 'Give this link to the couple after the event. They can watch and download every wish. It is private: do not put it on the tables.',
+    coupleLink: "Couple's gallery link", videos: 'videos received', openDrive: 'Open Google Drive folder', refresh: 'Refresh',
+    driveHelp: 'Every video is also in your Drive folder. For one compiled video, download that folder and run tools/compile.sh (see README).',
+    printTitle: 'Print table cards', printHelp: 'Each A4 sheet holds 4 A6 cards with the same QR. In the print dialog: A4, scale 100%, no margins, turn on "background graphics". Cut along the dashed lines.', cards: 'Number of cards', print: 'Print',
+    s1: 'Scan the QR with your phone camera', s2: (n) => `Record a ${n}-second wish`, s3: 'Send it to the couple and save your video',
+  },
+};
+let T, adminKey = '', info = null, cfg = null, slug = '';
+const store = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const both = (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) return v.ms && v.en && v.ms !== v.en ? `${v.ms} · ${v.en}` : v.ms || v.en || ''; return v || ''; };
+
+WBL.init('ms');
+function paint() {
+  T = I[WBL.lang()];
+  document.querySelectorAll('[data-i]').forEach((el) => { const v = T[el.dataset.i]; if (typeof v === 'string') el.textContent = v; });
+  document.querySelectorAll('[data-ph]').forEach((el) => { el.placeholder = T[el.dataset.ph]; });
+  $('#logout').textContent = T.logout; $('#printBtn').textContent = T.print;
+  $('#copyGuest').textContent = T.copy; $('#copyCouple').textContent = T.copy;
+  $('#openGuest').textContent = T.open; $('#openCouple').textContent = T.open;
+  $('#countLbl').textContent = T.videos; $('#driveLink').textContent = T.openDrive; $('#refresh').textContent = T.refresh;
+  $('#closedBadge').textContent = T.closed;
+  $('#dlSvg').textContent = 'SVG ' + T.dlQr; $('#dlPng').textContent = 'PNG ' + T.dlQr;
+  document.title = 'Admin' + (cfg && cfg.couple ? ' · ' + cfg.couple : '');
+}
+WBL.toggle($('#lang')); WBL.onChange(() => { paint(); if (info) renderEvent(); }); paint();
+
+/* ---------- api ---------- */
+async function api(path) {
+  const r = await fetch(path, { headers: { 'x-admin-key': adminKey }, cache: 'no-store' });
+  return r;
+}
+function showLogin(msg) {
+  $('#login').hidden = false; $('#dash').hidden = true; $('#logout').hidden = true;
+  $('#loginErr').hidden = !msg; $('#loginErr').textContent = msg || '';
+}
+async function signIn(key, silent) {
+  adminKey = key;
+  let r;
+  try { r = await api('/api/admin'); } catch { return showLogin(silent ? '' : T.netErr); }
+  if (r.status === 403) { store.set('wb.admin', null); return showLogin(silent ? '' : T.badKey); }
+  if (!r.ok) return showLogin(r.status === 500 ? T.noConfig : T.netErr);
+  store.set('wb.admin', key);
+  $('#login').hidden = true; $('#dash').hidden = false; $('#logout').hidden = false;
+  loadIndex();
+}
+$('#loginForm').onsubmit = (e) => { e.preventDefault(); signIn($('#adminKey').value.trim()); };
+$('#logout').onclick = () => { adminKey = ''; store.set('wb.admin', null); info = null; $('#evPanel').hidden = true; $('#sheets').innerHTML = ''; showLogin(''); };
+
+async function loadIndex() {
+  const sel = $('#evSel'); sel.innerHTML = '<option value="">—</option>';
+  try {
+    const list = await (await fetch('/events/index.json', { cache: 'no-store' })).json();
+    for (const e of list) { const o = document.createElement('option'); o.value = e.slug; o.textContent = e.couple ? `${e.couple} (${e.slug})` : e.slug; sel.append(o); }
+  } catch {}
+}
+$('#evSel').onchange = () => { if ($('#evSel').value) { $('#evSlug').value = $('#evSel').value; loadEvent(); } };
+$('#loadBtn').onclick = loadEvent;
+$('#evSlug').onkeydown = (e) => { if (e.key === 'Enter') loadEvent(); };
+$('#refresh').onclick = () => loadEvent(true);
+
+async function loadEvent(keepScroll) {
+  slug = $('#evSlug').value.trim().toLowerCase();
+  const err = $('#evErr'); err.hidden = true;
+  if (!/^[a-z0-9-]{1,40}$/.test(slug)) { err.hidden = false; err.textContent = T.badSlug; return; }
+  let r;
+  try { r = await api('/api/admin?event=' + slug); } catch { err.hidden = false; err.textContent = T.netErr; return; }
+  if (r.status === 403) return showLogin(T.badKey);
+  if (!r.ok) { err.hidden = false; err.textContent = T.netErr; return; }
+  info = await r.json();
+  cfg = null;
+  try { const t = await fetch(`/events/${slug}.json`, { cache: 'no-cache' }); if (t.ok) cfg = await t.json(); } catch {}
+  renderEvent();
+}
+
+/* ---------- QR ---------- */
+const guestUrl = () => `${location.origin}/record?event=${encodeURIComponent(slug)}&k=${encodeURIComponent(info.uploadKey)}`;
+const coupleUrl = () => `${location.origin}/gallery?event=${encodeURIComponent(slug)}&key=${encodeURIComponent(info.coupleKey)}`;
+function qrPath(text) {
+  const m = WBQR.encode(text, 'M'), n = m.size;
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return { n, d };
+}
+const qrSvg = (text, quiet = 0) => { const { n, d } = qrPath(text); const s = n + quiet * 2; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" shape-rendering="crispEdges"><rect width="${s}" height="${s}" fill="#fff"/><path transform="translate(${quiet} ${quiet})" fill="#111" d="${d}"/></svg>`; };
+function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+$('#dlSvg').onclick = () => save(new Blob([qrSvg(guestUrl(), 4)], { type: 'image/svg+xml' }), `qr-${slug}.svg`);
+$('#dlPng').onclick = () => {
+  const m = WBQR.encode(guestUrl(), 'M'), n = m.size, q = 4, k = 16, size = (n + q * 2) * k;
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, size, size); x.fillStyle = '#111';
+  for (let r = 0; r < n; r++) for (let cc = 0; cc < n; cc++) if (m.isDark(r, cc)) x.fillRect((cc + q) * k, (r + q) * k, k, k);
+  c.toBlob((b) => save(b, `qr-${slug}.png`));
+};
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); btn.textContent = T.copied; setTimeout(() => (btn.textContent = T.copy), 2000); } catch { prompt(T.copy, text); }
+}
+$('#copyGuest').onclick = (e) => copy(guestUrl(), e.target);
+$('#copyCouple').onclick = (e) => copy(coupleUrl(), e.target);
+
+/* ---------- render ---------- */
+function renderEvent() {
+  paint();
+  $('#evPanel').hidden = false;
+  $('#evName').textContent = (cfg && cfg.couple) || slug;
+  $('#noTpl').hidden = !!cfg; $('#noTpl').textContent = T.noTpl.replace('{slug}', slug);
+  $('#closedBadge').hidden = !info.closed;
+  $('#qrBox').innerHTML = qrSvg(guestUrl());
+  $('#guestUrl').textContent = guestUrl(); $('#openGuest').href = guestUrl();
+  $('#coupleUrl').textContent = coupleUrl(); $('#openCouple').href = coupleUrl();
+  $('#count').textContent = info.count; $('#driveLink').href = info.folderUrl;
+  renderSheets();
+}
+function renderSheets() {
+  const n = Math.max(1, Math.min(200, +$('#cards').value || 1));
+  const secs = (cfg && +cfg.maxSeconds) || 15;
+  const th = (cfg && cfg.theme) || {};
+  const area = $('#printArea');
+  for (const [k, v] of Object.entries({ bg: '--bg', ink: '--ink', accent: '--accent', fontDisplay: '--display', fontBody: '--body' })) { if (th[k]) area.style.setProperty(v, th[k]); else area.style.removeProperty(v); }
+  const en = I.en, ms = I.ms;
+  const svg = qrSvg(guestUrl());
+  const card = `<div class="card">
+    <div><div class="eyebrow">${esc(both((cfg && cfg.title) || { ms: 'Tinggalkan ucapan', en: 'Leave a wish' }))}</div><div class="names">${esc((cfg && cfg.couple) || slug)}</div><div class="date">${esc(both(cfg && cfg.date))}</div></div>
+    <div class="qr">${svg}</div>
+    <div class="steps">
+      <div><b>1</b><span>${esc(ms.s1)}<i>${esc(en.s1)}</i></span></div>
+      <div><b>2</b><span>${esc(ms.s2(secs))}<i>${esc(en.s2(secs))}</i></span></div>
+      <div><b>3</b><span>${esc(ms.s3)}<i>${esc(en.s3)}</i></span></div>
+    </div></div>`;
+  let html = '';
+  for (let i = 0; i < n; i += 4) html += `<div class="sheet">${Array.from({ length: Math.min(4, n - i) }, () => card).join('')}</div>`;
+  $('#sheets').innerHTML = html;
+}
+$('#cards').oninput = () => { if (info) renderSheets(); };
+$('#printBtn').onclick = () => print();
+
+const saved = store.get('wb.admin');
+if (saved) signIn(saved, true);
+})();
+</script>
+</body>
+</html>

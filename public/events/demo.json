@@ -1,0 +1,38 @@
+{
+  "slug": "demo",
+  "couple": "Aiman & Sofea",
+  "date": { "ms": "23 November 2026", "en": "23 November 2026" },
+  "defaultLang": "ms",
+  "title": { "ms": "Tinggalkan ucapan", "en": "Leave a wish" },
+  "subtitle": {
+    "ms": "Rakam ucapan atau doa untuk pengantin",
+    "en": "Record a wish or a prayer for the newlyweds"
+  },
+  "prompts": {
+    "ms": [
+      "Doakan kebahagiaan mereka",
+      "Kongsi satu kenangan bersama pengantin",
+      "Beri nasihat untuk hidup berumahtangga",
+      "Ucapan paling lucu pun boleh!"
+    ],
+    "en": [
+      "Wish them a lifetime of happiness",
+      "Share a memory with the couple",
+      "Give them some marriage advice",
+      "The funniest wish works too!"
+    ]
+  },
+  "maxSeconds": 15,
+  "countdown": 3,
+  "askName": true,
+  "facing": "user",
+  "theme": {
+    "bg": "#f6efe6",
+    "ink": "#3b2a20",
+    "accent": "#b0763b",
+    "accentInk": "#ffffff",
+    "fontDisplay": "'Cormorant Garamond', Georgia, serif",
+    "fontBody": "'Jost', system-ui, sans-serif"
+  },
+  "texts": {}
+}

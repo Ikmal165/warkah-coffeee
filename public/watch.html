@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Video saya</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/common.css">
+</head>
+<body>
+<main>
+  <div id="lang" style="align-self:flex-end"></div>
+  <p class="eyebrow" id="couple"></p>
+  <h1 id="title"></h1>
+  <p class="note" id="state"></p>
+  <video id="v" controls playsinline hidden></video>
+  <div class="actions" id="actions" hidden>
+    <a class="btn" id="dl"></a>
+  </div>
+</main>
+<script src="/lang.js"></script>
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const { slug, q } = WB;
+  const vid = q.get('v') || '';
+  const $ = (s) => document.querySelector(s);
+  const I = {
+    ms: { title: 'Ucapan anda', find: 'Mencari video…', wait: 'Video anda sedang dimuat naik… sila tunggu sekejap.', missing: 'Video belum ditemui. Cuba lagi sebentar nanti.', err: 'Maaf, ada masalah. Cuba lagi.', offline: 'Tiada sambungan internet.', dl: 'Muat turun video', cantPlay: 'Video ini tidak dapat dimainkan di peranti ini. Sila muat turun.' },
+    en: { title: 'Your wish', find: 'Looking for your video…', wait: 'Your video is still uploading… please wait a moment.', missing: 'Video not found yet. Please try again shortly.', err: 'Sorry, something went wrong. Try again.', offline: 'No internet connection.', dl: 'Download video', cantPlay: 'This video cannot be played on this device. Please download it.' },
+  };
+  let T, guest = '', stateKey = 'find';
+  const paint = () => {
+    T = I[WBL.lang()];
+    $('#title').textContent = guest || T.title;
+    $('#dl').textContent = T.dl;
+    $('#state').textContent = T[stateKey] || '';
+  };
+  const setState = (k) => { stateKey = k; $('#state').textContent = I[WBL.lang()][k] || ''; $('#state').hidden = !k; };
+
+  const cfg = await WB.loadEvent();
+  WBL.init(cfg.defaultLang);
+  WBL.toggle($('#lang')); WBL.onChange(paint); paint();
+  if (cfg.couple) $('#couple').textContent = cfg.couple;
+
+  let tries = 0;
+  async function look() {
+    try {
+      const r = await fetch(`/api/videos?event=${slug}&vid=${encodeURIComponent(vid)}`, { cache: 'no-store' });
+      if (r.ok) {
+        const { video } = await r.json();
+        const src = `/api/stream?event=${slug}&vid=${encodeURIComponent(vid)}`;
+        $('#v').src = src; $('#v').hidden = false;
+        $('#v').onerror = () => setState('cantPlay');
+        $('#dl').href = src + '&download=1';
+        guest = video.guest || ''; setState(''); paint(); $('#state').hidden = true;
+        $('#actions').hidden = false;
+        return;
+      }
+      if (r.status === 404 && ++tries < 60) { setState('wait'); return setTimeout(look, 5000); }
+      setState(r.status === 404 ? 'missing' : 'err');
+    } catch {
+      if (++tries < 60) setTimeout(look, 5000); else setState('offline');
+    }
+  }
+  setState('find'); look();
+})();
+</script>
+</body>
+</html>

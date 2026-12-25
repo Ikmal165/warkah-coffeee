@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Galeri ucapan</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/common.css">
+<style>
+.grid{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;text-align:left}
+.card{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:20px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.card video{max-height:none;aspect-ratio:16/9;object-fit:cover;box-shadow:none;border-radius:14px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+.meta b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.meta a{color:var(--accent);text-decoration:none;white-space:nowrap}
+.meta small{opacity:.6;display:block}
+.bad{font-size:13px;color:#a3262a;min-height:1em}
+.hint{font-size:14px;opacity:.65;max-width:52ch}
+.top{width:100%;display:flex;justify-content:flex-end}
+button.btn{border:0;cursor:pointer}
+button.btn:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div id="lang"></div></div>
+  <p class="eyebrow" id="couple"></p>
+  <h1 id="h1"></h1>
+  <p class="note" id="state"></p>
+  <div class="actions" id="bulk" hidden>
+    <button class="btn" id="dlAll"></button>
+  </div>
+  <p class="hint" id="dlHint" hidden></p>
+  <div class="grid" id="grid"></div>
+</main>
+<script src="/lang.js"></script>
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const { slug, q } = WB;
+  const key = q.get('key') || '';
+  const $ = (s) => document.querySelector(s);
+  const I = {
+    ms: { h1: 'Ucapan untuk anda', loading: 'Memuatkan…', count: (n) => `${n} ucapan`, none: 'Belum ada ucapan lagi. Cuba refresh sebentar nanti.', offline: 'Tiada sambungan internet.', badKey: 'Pautan galeri tidak sah.', err: 'Maaf, ada masalah.', guest: 'Tetamu', dl: 'Muat turun', dlAll: 'Muat turun semua', dlHint: 'Muat turun semua akan mula satu demi satu. Jika pelayar bertanya, pilih "Benarkan muat turun berbilang fail". Di telefon, lebih mudah muat turun seorang demi seorang.', progress: (a, b) => `Memuat turun ${a} / ${b}…`, cantPlay: 'Tidak dapat dimainkan di peranti ini. Sila muat turun.' },
+    en: { h1: 'Wishes for you', loading: 'Loading…', count: (n) => `${n} ${n === 1 ? 'wish' : 'wishes'}`, none: 'No wishes yet. Try refreshing in a moment.', offline: 'No internet connection.', badKey: 'This gallery link is not valid.', err: 'Sorry, something went wrong.', guest: 'Guest', dl: 'Download', dlAll: 'Download all', dlHint: 'Download all starts the files one after another. If your browser asks, choose "Allow multiple downloads". On a phone it is easier to download one by one.', progress: (a, b) => `Downloading ${a} / ${b}…`, cantPlay: 'Cannot be played on this device. Please download it.' },
+  };
+  let T, data = null, stateKey = 'loading';
+
+  const cfg = await WB.loadEvent();
+  WBL.init(cfg.defaultLang);
+  if (cfg.couple) $('#couple').textContent = cfg.couple;
+
+  const link = (v, extra = '') => `/api/stream?event=${slug}&id=${v.id}&key=${encodeURIComponent(key)}${extra}`;
+
+  function paint() {
+    T = I[WBL.lang()];
+    $('#h1').textContent = T.h1;
+    $('#dlAll').textContent = T.dlAll; $('#dlHint').textContent = T.dlHint;
+    const s = stateKey === 'count' ? T.count(data.count) : T[stateKey];
+    $('#state').textContent = s || '';
+    if (data) {
+      const fmt = new Intl.DateTimeFormat(WBL.lang() === 'en' ? 'en-MY' : 'ms-MY', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
+      document.querySelectorAll('.card').forEach((c, i) => {
+        const v = data.videos[i];
+        c.querySelector('b').textContent = v.guest || T.guest;
+        c.querySelector('small').textContent = fmt.format(new Date(v.createdTime));
+        c.querySelector('a').textContent = T.dl;
+        if (c.querySelector('.bad').textContent) c.querySelector('.bad').textContent = T.cantPlay;
+      });
+    }
+  }
+  WBL.toggle($('#lang')); WBL.onChange(paint); paint();
+
+  let r;
+  try { r = await fetch(`/api/videos?event=${slug}&key=${encodeURIComponent(key)}`, { cache: 'no-store' }); }
+  catch { stateKey = 'offline'; return paint(); }
+  if (!r.ok) { stateKey = r.status === 403 ? 'badKey' : 'err'; return paint(); }
+
+  data = await r.json();
+  stateKey = data.count ? 'count' : 'none';
+
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.src = e.target.dataset.src; io.unobserve(e.target); }
+  }, { rootMargin: '300px' });
+
+  for (const v of data.videos) {
+    const card = document.createElement('div'); card.className = 'card';
+    const vid = document.createElement('video');
+    vid.controls = true; vid.playsInline = true; vid.preload = 'metadata'; vid.dataset.src = link(v) + '#t=0.1';
+    const bad = document.createElement('div'); bad.className = 'bad';
+    vid.onerror = () => { bad.textContent = T.cantPlay; };
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const who = document.createElement('div');
+    who.append(document.createElement('b'), document.createElement('small'));
+    const dl = document.createElement('a'); dl.href = link(v, '&download=1');
+    meta.append(who, dl);
+    card.append(vid, bad, meta);
+    $('#grid').append(card);
+    io.observe(vid);
+  }
+  if (data.count > 1) { $('#bulk').hidden = false; $('#dlHint').hidden = false; }
+  paint();
+
+  $('#dlAll').onclick = async () => {
+    const btn = $('#dlAll'); btn.disabled = true;
+    for (let i = 0; i < data.videos.length; i++) {
+      btn.textContent = T.progress(i + 1, data.videos.length);
+      const a = document.createElement('a'); a.href = link(data.videos[i], '&download=1'); a.download = '';
+      document.body.append(a); a.click(); a.remove();
+      await new Promise((ok) => setTimeout(ok, 1500));
+    }
+    btn.disabled = false; btn.textContent = T.dlAll;
+  };
+})();
+</script>
+</body>
+</html>

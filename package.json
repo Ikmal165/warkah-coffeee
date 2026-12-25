@@ -1,0 +1,8 @@
+{
+  "name": "wish-video-qr",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "description": "Wedding video wishes: guests scan a table QR, record on their own phone, videos land in Google Drive for the couple"
+}
